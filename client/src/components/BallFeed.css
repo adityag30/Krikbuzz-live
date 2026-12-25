@@ -1,0 +1,81 @@
+.ball-feed {
+    margin-top: 25px;
+    padding: 24px;
+    background: #142033;
+    border: 1px solid #263449;
+    border-radius: 14px;
+    color: #f8fafc;
+}
+
+.ball-feed h2 {
+    margin-bottom: 20px;
+    font-size: 20px;
+}
+
+.ball-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.ball-item {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #263449;
+}
+
+.ball-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 95px;
+}
+
+.ball-over {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.ball-result {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.ball-result.normal {
+    background: #263449;
+    color: #e2e8f0;
+}
+
+.ball-result.four {
+    background: #2563eb;
+    color: white;
+}
+
+.ball-result.six {
+    background: #7c3aed;
+    color: white;
+}
+
+.ball-result.wicket {
+    background: #dc2626;
+    color: white;
+}
+
+.ball-result.extra {
+    background: #d97706;
+    color: white;
+}
+
+.ball-item p,
+.empty-feed {
+    color: #cbd5e1;
+    font-size: 14px;
+    line-height: 1.5;
+}

@@ -1,0 +1,72 @@
+.score-card {
+    padding: 25px;
+    background: #142033;
+    border: 1px solid #263449;
+    border-radius: 14px;
+    color: #f8fafc;
+}
+
+.score-card-header {
+    display: flex;
+    justify-content: space-between;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.score-status {
+    color: #22c55e;
+}
+
+.score-teams {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    margin: 30px 0;
+}
+
+.score-teams h2 {
+    font-size: 18px;
+}
+
+.score-teams span {
+    color: #64748b;
+}
+
+.main-score {
+    text-align: center;
+}
+
+.main-score h1 {
+    font-size: clamp(42px, 7vw, 60px);
+    color: #22c55e;
+}
+
+.main-score p {
+    margin-top: 8px;
+    color: #94a3b8;
+}
+
+.score-details {
+    display: flex;
+    justify-content: center;
+    gap: 65px;
+    margin-top: 30px;
+}
+
+.score-details div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.score-details span {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.score-details strong {
+    font-size: 18px;
+}

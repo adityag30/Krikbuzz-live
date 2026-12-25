@@ -13,6 +13,8 @@ const {initializeWebSocket} = require("./services/websocketService");
 const predictionRoutes = require("./routes/predictionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 
+const askRoutes = require("./routes/askRoutes");
+
 const app = express();
 
 // Security and middleware
@@ -36,6 +38,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchRoutes);
 app.use("/api/matches", predictionRoutes);
 app.use("/api/matches", chatRoutes);
+app.use("/api/matches", askRoutes);
 
 // Start server after database connection
 const startServer = async () => {

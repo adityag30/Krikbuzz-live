@@ -1,0 +1,41 @@
+.match-page {
+    min-height: 100vh;
+    padding: 35px 5%;
+    background: #0b1220;
+    color: #f8fafc;
+}
+
+.match-page h1 {
+    font-size: 32px;
+    margin-bottom: 8px;
+}
+
+.match-venue {
+    color: #94a3b8;
+    margin-bottom: 18px;
+}
+
+.connection-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.connection-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #eab308;
+}
+
+.connection-dot.connected {
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+}
+
+.connection-dot.disconnected {
+    background: #ef4444;
+}
