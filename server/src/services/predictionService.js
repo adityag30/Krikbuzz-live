@@ -2,6 +2,7 @@ const Prediction = require("../models/Prediction");
 const Match = require("../models/Match");
 const Ball = require("../models/Ball");
 const User = require("../models/User");
+const { withOverLock } = require("./overLockService");
 
 const submitPrediction = async ({
     userId,
@@ -26,42 +27,52 @@ const submitPrediction = async ({
         throw new Error("Predictions are only allowed for the current innings");
     }
 
-    // Check whether the target over has already started
-    const overAlreadyStarted = await Ball.exists({
-        matchId,
-        innings,
-        over: { $gte: over }
-    });
+    const cycle = match.currentCycle || 1;
+    const lockKey = `${matchId}:${cycle}:${innings}:${over}`;
 
-    if (overAlreadyStarted) {
-        throw new Error("Predictions for this over are locked");
-    }
-
-    // Create prediction
-    try {
-        const prediction = await Prediction.create({
-            userId,
+    return await withOverLock(lockKey, async () => {
+        const overAlreadyStarted = await Ball.exists({
             matchId,
+            cycle,
             innings,
-            over,
-            bucket
+            over
         });
 
-        return prediction;
-
-    } catch (error) {
-        if (error.code === 11000) {
-            throw new Error("You have already predicted for this over");
+        if (overAlreadyStarted) {
+            throw new Error("Predictions for this over are locked");
         }
 
-        throw error;
-    }
+        try {
+            return await Prediction.create({
+                userId,
+                matchId,
+                cycle,
+                innings,
+                over,
+                bucket
+            });
+        } catch (error) {
+            if (error.code === 11000) {
+                throw new Error(
+                    "You have already predicted for this over"
+                );
+            }
+
+            throw error;
+        }
+    });
 };
 
-const settleOverPredictions = async (matchId, innings, over) => {
+const settleOverPredictions = async (
+    matchId,
+    innings,
+    over,
+    cycle = 1
+) => {
     // Get all deliveries from this over
     const balls = await Ball.find({
         matchId,
+        cycle,
         innings,
         over
     });
@@ -92,6 +103,7 @@ const settleOverPredictions = async (matchId, innings, over) => {
     // Find all pending predictions for this over
     const predictions = await Prediction.find({
         matchId,
+        cycle,
         innings,
         over,
         result: "pending"
@@ -136,10 +148,19 @@ const settleOverPredictions = async (matchId, innings, over) => {
 };
 
 const getLeaderboard = async (matchId) => {
+    const match = await Match.findOne({ matchId }).lean();
+
+    if (!match) {
+        return [];
+    }
+
+    const cycle = match.currentCycle || 1;
+
     const leaderboard = await Prediction.aggregate([
         {
             $match: {
-                matchId
+                matchId,
+                cycle
             }
         },
         {
@@ -199,9 +220,16 @@ const getLeaderboard = async (matchId) => {
 
 
 const getUserPredictions = async (userId, matchId) => {
+    const match = await Match.findOne({ matchId }).lean();
+
+    if (!match) {
+        return [];
+    }
+
     const predictions = await Prediction.find({
         userId,
-        matchId
+        matchId,
+        cycle: match.currentCycle || 1
     })
         .sort({
             innings: 1,

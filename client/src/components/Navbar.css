@@ -74,3 +74,40 @@
         font-size: 12px;
     }
 }
+
+@media (max-width: 450px) {
+    .navbar {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px 4%;
+    }
+
+    .nav-links {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+}
+
+.nav-user {
+    color: #86efac;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.nav-logout {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    background: transparent;
+    color: #f8fafc;
+    cursor: pointer;
+}
+
+.nav-logout:hover {
+    border-color: #22c55e;
+    color: #22c55e;
+}

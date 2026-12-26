@@ -4,6 +4,7 @@ const {
     getMatchScore,
     getBallsSince
 } = require("../services/matchService");
+const { generateNextBall } = require("../services/ballSimulator");
 
 // GET /api/matches
 const getMatches = async (req, res) => {
@@ -69,8 +70,24 @@ const getMatchBalls = async (req, res) => {
     }
 };
 
+// POST /api/matches/:id/simulate
+const simulateMatch = async (req, res) => {
+    if (req.params.id !== "demo") {
+        return res.status(404).json({
+            message: "Match not found"
+        });
+    }
+
+    await generateNextBall();
+
+    return res.status(202).json({
+        message: "Demo match simulation triggered"
+    });
+};
+
 module.exports = {
     getMatches,
     getMatch,
-    getMatchBalls
+    getMatchBalls,
+    simulateMatch
 };

@@ -1,0 +1,82 @@
+.prediction-panel {
+    margin-top: 25px;
+    padding: 24px;
+    background: #142033;
+    border: 1px solid #263449;
+    border-radius: 14px;
+    color: #f8fafc;
+}
+
+.prediction-panel h2 {
+    margin-bottom: 8px;
+}
+
+.prediction-panel>p {
+    color: #94a3b8;
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.prediction-panel form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.prediction-panel label {
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.prediction-panel select,
+.prediction-panel input {
+    width: 100%;
+    padding: 12px;
+    background: #0b1220;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 7px;
+}
+
+.bucket-options {
+    display: flex;
+    gap: 12px;
+}
+
+.bucket-options button {
+    flex: 1;
+    padding: 12px;
+    background: #263449;
+    color: #f8fafc;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.bucket-options button.selected {
+    background: #166534;
+    border-color: #22c55e;
+    color: white;
+}
+
+.prediction-submit {
+    padding: 13px;
+    margin-top: 10px;
+    background: #22c55e;
+    color: #07130b;
+    border: none;
+    border-radius: 7px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.prediction-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.prediction-message {
+    margin-top: 15px;
+    color: #86efac;
+    font-size: 13px;
+}

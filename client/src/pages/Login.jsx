@@ -1,4 +1,4 @@
-
+import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
@@ -8,7 +8,7 @@ import "./Login.css";
 
 function Login() {
     const navigate = useNavigate();
-
+    const { login } = useAuth();
     const [formData, setFormData] = useState({
         email: "",
         password: ""
@@ -37,8 +37,7 @@ function Login() {
 
             const { token, user } = response.data;
 
-            localStorage.setItem("token", token);
-            localStorage.setItem("user", JSON.stringify(user));
+            login(token, user);
 
             navigate("/");
         } catch (err) {
@@ -59,10 +58,15 @@ function Login() {
                 <h1>Welcome Back</h1>
                 <p>Login to your Krikbuzz Live account</p>
 
-                {error && <div className="auth-error">{error}</div>}
+                {error && (
+                    <div className="auth-error" role="alert">
+                        {error}
+                    </div>
+                )}
 
-                <label>Email Address</label>
+                <label htmlFor="login-email">Email Address</label>
                 <input
+                    id="login-email"
                     type="email"
                     name="email"
                     placeholder="Enter your email"
@@ -71,8 +75,9 @@ function Login() {
                     required
                 />
 
-                <label>Password</label>
+                <label htmlFor="login-password">Password</label>
                 <input
+                    id="login-password"
                     type="password"
                     name="password"
                     placeholder="Enter your password"

@@ -14,6 +14,12 @@ const ballSchema = new mongoose.Schema(
             min: 1
         },
 
+        cycle: {
+            type: Number,
+            default: 1,
+            min: 1
+        },
+
         innings: {
             type: Number,
             required: true,
@@ -100,6 +106,12 @@ const ballSchema = new mongoose.Schema(
         commentary: {
             type: String,
             default: ""
+        },
+
+        aiCommentaryStatus: {
+            type: String,
+            enum: ["pending", "generating", "generated", "failed"],
+            default: "pending"
         }
     },
     {
@@ -107,9 +119,9 @@ const ballSchema = new mongoose.Schema(
     }
 );
 
-// Every sequence number must be unique within a match.
+// Sequence numbers are unique within a logical demo match cycle.
 ballSchema.index(
-    { matchId: 1, seq: 1 },
+    { matchId: 1, cycle: 1, seq: 1 },
     { unique: true }
 );
 

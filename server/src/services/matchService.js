@@ -2,6 +2,54 @@
 const Match = require("../models/Match");
 const Ball = require("../models/Ball");
 
+const calculateInningsStats = (inningsBalls) => {
+    const totalRuns = inningsBalls.reduce(
+        (total, ball) => total + ball.runs + ball.extras,
+        0
+    );
+
+    const wickets = inningsBalls.filter(
+        ball => ball.isWicket
+    ).length;
+
+    const legalBalls = inningsBalls.filter(
+        ball => ball.isLegal
+    ).length;
+
+    const completedOvers = Math.floor(legalBalls / 6);
+    const remainingBalls = legalBalls % 6;
+
+    const overs = `${completedOvers}.${remainingBalls}`;
+
+    const runRate = legalBalls === 0
+        ? 0
+        : Number(
+            (totalRuns / (legalBalls / 6)).toFixed(2)
+        );
+
+    return {
+        runs: totalRuns,
+        wickets,
+        legalBalls,
+        overs,
+        runRate
+    };
+};
+
+const getInningsStats = async (
+    matchId,
+    innings,
+    cycle = 1
+) => {
+    const balls = await Ball.find({
+        matchId,
+        innings,
+        cycle
+    }).lean();
+
+    return calculateInningsStats(balls);
+};
+
 // Get all matches
 const getAllMatches = async () => {
     return await Match.find().sort({ createdAt: -1 });
@@ -15,7 +63,12 @@ const getMatchScore = async (matchId) => {
         throw new Error("Match not found");
     }
 
-    const balls = await Ball.find({ matchId })
+    const cycle = match.currentCycle || 1;
+
+    const balls = await Ball.find({
+        matchId,
+        cycle
+    })
         .sort({ seq: 1 });
 
     const inningsScore = (inningsNumber) => {
@@ -23,37 +76,11 @@ const getMatchScore = async (matchId) => {
             ball => ball.innings === inningsNumber
         );
 
-        const totalRuns = inningsBalls.reduce(
-            (total, ball) => total + ball.runs + ball.extras,
-            0
-        );
-
-        const wickets = inningsBalls.filter(
-            ball => ball.isWicket
-        ).length;
-
-        const legalBalls = inningsBalls.filter(
-            ball => ball.isLegal
-        ).length;
-
-        const completedOvers = Math.floor(legalBalls / 6);
-        const remainingBalls = legalBalls % 6;
-
-        const overs = `${completedOvers}.${remainingBalls}`;
-
-        const runRate = legalBalls === 0
-            ? 0
-            : Number(
-                (totalRuns / (legalBalls / 6)).toFixed(2)
-            );
+        const stats = calculateInningsStats(inningsBalls);
 
         return {
             innings: inningsNumber,
-            runs: totalRuns,
-            wickets,
-            legalBalls,
-            overs,
-            runRate
+            ...stats
         };
     };
 
@@ -72,8 +99,15 @@ const getMatchScore = async (matchId) => {
 
 // Get balls after a sequence number
 const getBallsSince = async (matchId, since = 0) => {
+    const match = await Match.findOne({ matchId }).lean();
+
+    if (!match) {
+        return [];
+    }
+
     return await Ball.find({
         matchId,
+        cycle: match.currentCycle || 1,
         seq: { $gt: since }
     }).sort({ seq: 1 });
 };
@@ -81,5 +115,7 @@ const getBallsSince = async (matchId, since = 0) => {
 module.exports = {
     getAllMatches,
     getMatchScore,
-    getBallsSince
+    getBallsSince,
+    getInningsStats,
+    calculateInningsStats
 };

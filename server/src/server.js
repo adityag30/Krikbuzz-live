@@ -12,6 +12,11 @@ const http = require("http");
 const {initializeWebSocket} = require("./services/websocketService");
 const predictionRoutes = require("./routes/predictionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
+const Prediction = require("./models/Prediction");
+const Ball = require("./models/Ball");
+const {
+    recoverPendingCommentary
+} = require("./services/commentaryService");
 
 const askRoutes = require("./routes/askRoutes");
 
@@ -44,6 +49,27 @@ app.use("/api/matches", askRoutes);
 const startServer = async () => {
     try {
         await connectDB();
+        await Prediction.updateMany(
+            { cycle: { $exists: false } },
+            { $set: { cycle: 1 } }
+        );
+        await Prediction.syncIndexes();
+        await Ball.syncIndexes();
+
+        void recoverPendingCommentary()
+            .then(count => {
+                if (count > 0) {
+                    console.log(
+                        `Recovered ${count} pending AI commentary task(s)`
+                    );
+                }
+            })
+            .catch(error => {
+                console.error(
+                    "AI commentary recovery failed:",
+                    error.message
+                );
+            });
 
         // Create a shared HTTP server
         const server = http.createServer(app);

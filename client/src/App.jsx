@@ -1,4 +1,4 @@
-
+import ProtectedRoute from "./components/ProtectedRoute";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import Home from "./pages/Home";
@@ -15,7 +15,7 @@ function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
-                <Route path="/match/:id" element={<Match />} />
+                <Route path="/match/:id" element={<ProtectedRoute><Match /></ProtectedRoute>} />
             </Routes>
         </BrowserRouter>
     );

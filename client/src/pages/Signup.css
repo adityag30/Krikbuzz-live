@@ -1,0 +1,2 @@
+/* Signup uses the shared auth styles from Login.css */
+@import "./Login.css";

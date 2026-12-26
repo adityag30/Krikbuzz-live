@@ -2,10 +2,15 @@ import "./Match.css";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import BallFeed from "../components/BallFeed";
-
+import PredictionPanel from "../components/PredictionPanel";
 import api from "../services/api";
 import ScoreCard from "../components/ScoreCard";
 import useMatchSocket from "../hooks/useMatchSocket";
+import Leaderboard from "../components/Leaderboard";
+import ChatPanel from "../components/ChatPanel";
+import AskMatch from "../components/AskMatch";
+import LiveIndicator from "../components/LiveIndicator";
+import Loading from "../components/Loading";
 
 function Match() {
     const { id } = useParams();
@@ -15,6 +20,8 @@ function Match() {
     const [initialSeq, setInitialSeq] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [leaderboardRefreshKey, setLeaderboardRefreshKey] =
+        useState(0);
 
     // Fetch initial match and ball history
     useEffect(() => {
@@ -65,13 +72,29 @@ function Match() {
     }, [id]);
 
     // Handle every new ball received through WebSocket
-    const handleNewBall = useCallback((newBall) => {
+    const handleSocketMessage = useCallback((message) => {
+        if (message.type === "prediction_settled") {
+            setLeaderboardRefreshKey(previous => previous + 1);
+            return;
+        }
+
+        if (message.type === "commentary") {
+            setBalls(previousBalls => previousBalls.map(ball =>
+                ball.seq === message.seq
+                    ? { ...ball, commentary: message.commentary }
+                    : ball
+            ));
+            return;
+        }
+
+        if (message.type !== "ball") return;
+
         setBalls(previousBalls => {
-            if (previousBalls.some(ball => ball.seq === newBall.seq)) {
+            if (previousBalls.some(ball => ball.seq === message.seq)) {
                 return previousBalls;
             }
 
-            return [...previousBalls, newBall];
+            return [...previousBalls, message];
         });
     }, []);
 
@@ -79,15 +102,15 @@ function Match() {
     const connectionStatus = useMatchSocket(
         initialSeq === null ? null : id,
         initialSeq,
-        handleNewBall
+        handleSocketMessage
     );
 
     if (loading) {
-        return <p>Loading match...</p>;
+        return <Loading message="Loading match centre..." />;
     }
 
     if (error) {
-        return <p>{error}</p>;
+        return <p role="alert">{error}</p>;
     }
 
     const inningsBalls = balls.filter(
@@ -132,13 +155,29 @@ function Match() {
 
     return (
         <main className="match-page">
-            <h1>Match Centre</h1>
+            <div className="match-heading">
+                <h1>Match Centre</h1>
+                <LiveIndicator
+                    status={
+                        match.status === "live" &&
+                        connectionStatus === "connected"
+                            ? "live"
+                            : match.status === "completed"
+                                ? "completed"
+                                : "offline"
+                    }
+                />
+            </div>
 
             <p className="match-venue">
                 {match.venue} | {match.matchType}
             </p>
 
-            <p className="connection-status">
+            <p
+                className="connection-status"
+                role="status"
+                aria-live="polite"
+            >
                 <span className={`connection-dot ${connectionStatus}`} />
                 {connectionStatus === "connected"
                     ? "Live updates connected"
@@ -149,6 +188,17 @@ function Match() {
 
             <ScoreCard match={scoreData} />
             <BallFeed balls={inningsBalls} />
+            <PredictionPanel
+                key={match.currentInnings}
+                matchId={id}
+                currentInnings={match.currentInnings}
+            />
+            <Leaderboard
+                matchId={id}
+                refreshKey={leaderboardRefreshKey}
+            />
+            <ChatPanel matchId={id} />
+            <AskMatch matchId={id} />
         </main>
     );
 }

@@ -1,0 +1,60 @@
+.leaderboard {
+    margin-top: 25px;
+    padding: 24px;
+    background: #142033;
+    border: 1px solid #263449;
+    border-radius: 14px;
+    color: #f8fafc;
+}
+
+.leaderboard-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.leaderboard-heading svg {
+    color: #facc15;
+}
+
+.leaderboard-heading h2 {
+    font-size: 20px;
+}
+
+.leaderboard-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.leaderboard table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.leaderboard th,
+.leaderboard td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #263449;
+    white-space: nowrap;
+}
+
+.leaderboard th {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.leaderboard td {
+    font-size: 14px;
+}
+
+.leaderboard-points {
+    color: #22c55e;
+    font-weight: 800;
+}
+
+.empty-leaderboard {
+    color: #94a3b8;
+    font-size: 14px;
+}

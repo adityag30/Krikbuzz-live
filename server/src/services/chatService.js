@@ -2,6 +2,7 @@ const Chat = require("../models/Chat");
 const Match = require("../models/Match");
 const { moderateMessage } = require("./moderationService");
 const {broadcastChatMessage} = require("./websocketService");
+const { withOverLock } = require("./overLockService");
 
 // Store recent message timestamps for each user and match
 const messageTimestamps = new Map();
@@ -26,39 +27,40 @@ const sendMessage = async ({ userId, userName, matchId, text }) => {
         throw error;
     }
 
-    // Rate limiting: 5 messages per 10 seconds
-    const key = `${userId}-${matchId}`;
-    const now = Date.now();
-    const windowMs = 10 * 1000;
+    const key = `chat:${userId}:${matchId}`;
 
-    const previousTimestamps = messageTimestamps.get(key) || [];
+    return await withOverLock(key, async () => {
+        const now = Date.now();
+        const windowMs = 10 * 1000;
+        const previousTimestamps =
+            messageTimestamps.get(key) || [];
 
-    const recentTimestamps = previousTimestamps.filter(
-        timestamp => now - timestamp < windowMs
-    );
-
-    if (recentTimestamps.length >= 5) {
-        throw new Error(
-            "Rate limit exceeded. Maximum 5 messages per 10 seconds."
+        const recentTimestamps = previousTimestamps.filter(
+            timestamp => now - timestamp < windowMs
         );
-    }
 
-    // Save message in MongoDB
-    const chatMessage = await Chat.create({
-        userId,
-        userName,
-        matchId,
-        text
+        if (recentTimestamps.length >= 5) {
+            const error = new Error(
+                "Rate limit exceeded. Maximum 5 messages per 10 seconds."
+            );
+            error.statusCode = 429;
+            throw error;
+        }
+
+        const chatMessage = await Chat.create({
+            userId,
+            userName,
+            matchId,
+            text
+        });
+
+        broadcastChatMessage(chatMessage);
+
+        recentTimestamps.push(now);
+        messageTimestamps.set(key, recentTimestamps);
+
+        return chatMessage;
     });
-
-    // Broadcast approved message to connected fans
-    broadcastChatMessage(chatMessage);
-
-    // Record timestamp only after successful save
-    recentTimestamps.push(now);
-    messageTimestamps.set(key, recentTimestamps);
-
-    return chatMessage;
 };
 
 // Retrieve recent chat messages

@@ -1,8 +1,20 @@
 
 const WebSocket = require("ws");
 const Ball = require("../models/Ball");
+const Match = require("../models/Match");
 
 let wss = null;
+
+const sendBall = (ws, ball) => {
+    const ballData = ball.toObject ? ball.toObject() : ball;
+
+    ws.send(JSON.stringify({
+        type: "ball",
+        ...ballData
+    }));
+
+    ws.lastSentSeq = ballData.seq;
+};
 
 // Initialize WebSocket server
 const initializeWebSocket = (server) => {
@@ -12,6 +24,13 @@ const initializeWebSocket = (server) => {
     });
 
     console.log("WebSocket server initialized on /ws");
+
+    wss.on("error", (error) => {
+        console.error(
+            "WebSocket server error:",
+            error.message
+        );
+    });
 
     wss.on("connection", (ws, request) => {
         const url = new URL(
@@ -51,8 +70,18 @@ const initializeWebSocket = (server) => {
         // Recover deliveries missed while disconnected
         const replayMissedBalls = async () => {
             try {
+                const match = await Match.findOne({
+                    matchId
+                }).lean();
+
+                if (!match) {
+                    ws.close(1008, "Match not found");
+                    return;
+                }
+
                 const missedBalls = await Ball.find({
                     matchId,
+                    cycle: match.currentCycle || 1,
                     seq: { $gt: since }
                 }).sort({ seq: 1 });
 
@@ -102,12 +131,22 @@ const initializeWebSocket = (server) => {
         replayMissedBalls();
 
         ws.on("close", () => {
+            ws.pendingBalls = [];
+            ws.isReplaying = false;
+
             console.log(`Fan disconnected from match ${matchId}`);
         });
 
         ws.on("error", (error) => {
-            console.error("WebSocket client error:", error.message);
+            console.error(
+                `WebSocket client error for ${matchId}:`,
+                error.message
+            );
         });
+    });
+
+    server.once("close", () => {
+        wss.close();
     });
 
     return wss;
@@ -117,7 +156,7 @@ const initializeWebSocket = (server) => {
 const broadcastBall = (ball) => {
     if (!wss) return;
 
-    const ballData = ball.toObject();
+    const ballData = ball.toObject ? ball.toObject() : ball;
 
     wss.clients.forEach((client) => {
         if (
@@ -135,12 +174,7 @@ const broadcastBall = (ball) => {
 
         if (ball.seq <= client.lastSentSeq) return;
 
-        client.send(JSON.stringify({
-            type: "ball",
-            ...ballData
-        }));
-
-        client.lastSentSeq = ball.seq;
+        sendBall(client, ballData);
     });
 };
 
@@ -166,8 +200,62 @@ const broadcastChatMessage = (chatMessage) => {
     });
 };
 
+const broadcastPredictionSettled = ({
+    matchId,
+    cycle,
+    innings,
+    over
+}) => {
+    if (!wss) return;
+
+    const message = JSON.stringify({
+        type: "prediction_settled",
+        matchId,
+        cycle,
+        innings,
+        over
+    });
+
+    wss.clients.forEach((client) => {
+        if (
+            client.readyState === WebSocket.OPEN &&
+            client.matchId === matchId
+        ) {
+            client.send(message);
+        }
+    });
+};
+
+const broadcastCommentaryUpdate = ({
+    matchId,
+    cycle,
+    seq,
+    commentary
+}) => {
+    if (!wss) return;
+
+    const message = JSON.stringify({
+        type: "commentary",
+        matchId,
+        cycle,
+        seq,
+        commentary
+    });
+
+    wss.clients.forEach((client) => {
+        if (
+            client.readyState === WebSocket.OPEN &&
+            client.matchId === matchId
+        ) {
+            client.send(message);
+        }
+    });
+};
+
 module.exports = {
     initializeWebSocket,
     broadcastBall,
-    broadcastChatMessage
+    broadcastChatMessage,
+    broadcastPredictionSettled,
+    broadcastCommentaryUpdate
 };
